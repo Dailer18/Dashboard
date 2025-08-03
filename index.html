@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Administración - EliteStore</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .admin-gradient {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .sidebar-gradient {
+            background: linear-gradient(180deg, #1f2937 0%, #111827 100%);
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .notification {
+            animation: slideInRight 0.3s ease-out;
+        }
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .pulse-dot {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .login-container {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .status-online { color: #10b981; }
+        .status-offline { color: #ef4444; }
+        .status-pending { color: #f59e0b; }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <!-- Login Screen -->
+    <div id="loginScreen" class="login-container flex items-center justify-center">
+        <div class="glass-effect rounded-2xl p-8 w-full max-w-md mx-4">
+            <div class="text-center mb-8">
+                <div class="bg-white rounded-full w-20 h-20 mx-auto mb-4 flex items-center justify-center">
+                    <i class="fas fa-shield-alt text-3xl text-blue-600"></i>
+                </div>
+                <h1 class="text-3xl font-bold text-white mb-2">Panel de Administración</h1>
+                <p class="text-blue-100">EliteStore - Acceso Seguro</p>
+            </div>
+
+            <form id="loginForm" class="space-y-6">
+                <div>
+                    <label class="block text-blue-100 text-sm font-medium mb-2">Usuario</label>
+                    <div class="relative">
+                        <i class="fas fa-user absolute left-3 top-3 text-gray-400"></i>
+                        <input type="text" id="username" class="w-full pl-10 pr-4 py-3 bg-white/20 border border-white/30 rounded-lg text-white placeholder-blue-200 focus:outline-none focus:ring-2 focus:ring-white/50" placeholder="Ingresa tu usuario" required>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-blue-100 text-sm font-medium mb-2">Contraseña</label>
+                    <div class="relative">
+                        <i class="fas fa-lock absolute left-3 top-3 text-gray-400"></i>
+                        <input type="password" id="password" class="w-full pl-10 pr-12 py-3 bg-white/20 border border-white/30 rounded-lg text-white placeholder-blue-200 focus:outline-none focus:ring-2 focus:ring-white/50" placeholder="Ingresa tu contraseña" required>
+                        <button type="button" onclick="togglePassword()" class="absolute right-3 top-3 text-gray-400 hover:text-white">
+                            <i id="passwordToggle" class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <label class="flex items-center text-blue-100 text-sm">
+                        <input type="checkbox" id="remember" class="mr-2 rounded">
+                        Recordarme
+                    </label>
+                    <button type="button" onclick="show2FASetup()" class="text-blue-200 hover:text-white text-sm">
+                        Configurar 2FA
+                    </button>
+                </div>
+
+                <div id="twoFactorSection" class="hidden">
+                    <label class="block text-blue-100 text-sm font-medium mb-2">Código de Autenticación (2FA)</label>
+                    <input type="text" id="twoFactorCode" class="w-full px-4 py-3 bg-white/20 border border-white/30 rounded-lg text-white placeholder-blue-200 focus:outline-none focus:ring-2 focus:ring-white/50" placeholder="000000" maxlength="6">
+                </div>
+
+                <button type="submit" class="w-full bg-white text-blue-600 py-3 rounded-lg font-semibold hover:bg-blue-50 transition-colors">
+                    <i class="fas fa-sign-in-alt mr-2"></i>
+                    Iniciar Sesión
+                </button>
+
+                <div id="loginAttempts" class="text-center text-blue-200 text-sm hidden">
+                    Intentos restantes: <span id="attemptsCount">3</span>
+                </div>
+            </form>
+
+            <div class="mt-6 text-center">
+                <p class="text-blue-200 text-xs">
+                    <i class="fas fa-info-circle mr-1"></i>
+                    Credenciales de prueba: admin / admin123
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="dashboard" class="hidden min-h-screen">
+        <!-- Top Navigation -->
+        <nav class="admin-gradient text-white shadow-lg">
+            <div class="px-6 py-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <div class="bg-white/20 rounded-lg p-2">
+                            <i class="fas fa-store text-xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-bold">Panel de Administración</h1>
+                            <p class="text-blue-100 text-sm">EliteStore Management</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-4">
+                        <!-- Store Status Toggle -->
+                        <div class="flex items-center space-x-2">
+                            <span class="text-sm">Tienda:</span>
+                            <button id="storeStatusBtn" onclick="toggleStoreStatus()" class="bg-green-500 hover:bg-green-600 px-3 py-1 rounded-full text-sm transition-colors">
+                                <i class="fas fa-circle pulse-dot mr-1"></i>
+                                Disponible
+                            </button>
+                        </div>
+
+                        <!-- Notifications -->
+                        <div class="relative">
+                            <button onclick="toggleNotifications()" class="relative p-2 hover:bg-white/20 rounded-lg transition-colors">
+                                <i class="fas fa-bell text-xl"></i>
+                                <span id="notificationBadge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center hidden">0</span>
+                            </button>
+                        </div>
+
+                        <!-- User Menu -->
+                        <div class="relative">
+                            <button onclick="toggleUserMenu()" class="flex items-center space-x-2 hover:bg-white/20 rounded-lg px-3 py-2 transition-colors">
+                                <div class="bg-white/20 rounded-full w-8 h-8 flex items-center justify-center">
+                                    <i class="fas fa-user text-sm"></i>
+                                </div>
+                                <span class="text-sm">Administrador</span>
+                                <i class="fas fa-chevron-down text-xs"></i>
+                            </button>
+                            
+                            <div id="userMenu" class="absolute right-0 top-full mt-2 bg-white rounded-lg shadow-lg py-2 w-48 hidden">
+                                <a href="#" onclick="showProfile()" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-user-cog mr-2"></i>Perfil
+                                </a>
+                                <a href="#" onclick="showSettings()" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-cog mr-2"></i>Configuración
+                                </a>
+                                <hr class="my-1">
+                                <a href="#" onclick="logout()" class="block px-4 py-2 text-red-600 hover:bg-red-50">
+                                    <i class="fas fa-sign-out-alt mr-2"></i>Cerrar Sesión
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="flex">
+            <!-- Sidebar -->
+            <aside class="sidebar-gradient w-64 min-h-screen text-white">
+                <nav class="p-4">
+                    <ul class="space-y-2">
+                        <li>
+                            <button onclick="showSection('dashboard')" class="nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-white/10 transition-colors flex items-center space-x-3 active">
+                                <i class="fas fa-tachometer-alt"></i>
+                                <span>Dashboard</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button onclick="showSection('orders')" class="nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-white/10 transition-colors flex items-center space-x-3">
+                                <i class="fas fa-shopping-bag"></i>
+                                <span>Pedidos</span>
+                                <span id="ordersBadge" class="bg-red-500 text-white text-xs rounded-full px-2 py-1 ml-auto hidden">0</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button onclick="showSection('products')" class="nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-white/10 transition-colors flex items-center space-x-3">
+                                <i class="fas fa-box"></i>
+                                <span>Productos</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button onclick="showSection('inventory')" class="nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-white/10 transition-colors flex items-center space-x-3">
+                                <i class="fas fa-warehouse"></i>
+                                <span>Inventario</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button onclick="showSection('analytics')" class="nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-white/10 transition-colors flex items-center space-x-3">
+                                <i class="fas fa-chart-bar"></i>
+                                <span>Análisis</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button onclick="showSection('customers')" class="nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-white/10 transition-colors flex items-center space-x-3">
+                                <i class="fas fa-users"></i>
+                                <span>Clientes</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button onclick="showSection('settings')" class="nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-white/10 transition-colors flex items-center space-x-3">
+                                <i class="fas fa-cog"></i>
+                                <span>Configuración</span>
+                            </button>
+                        </li>
+                    </ul>
+                </nav>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="flex-1 p-6">
+                <!-- Dashboard Section -->
+                <div id="dashboardSection" class="section">
+                    <div class="mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800 mb-2">Dashboard Principal</h2>
+                        <p class="text-gray-600">Resumen general de tu tienda</p>
+                    </div>
+
+                    <!-- Stats Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white rounded-xl shadow-sm p-6 card-hover">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-500 text-sm">Pedidos Hoy</p>
+                                    <p id="todayOrders" class="text-3xl font-bold text-gray-800">0</p>
+                                    <p class="text-green-600 text-sm">
+                                        <i class="fas fa-arrow-up mr-1"></i>+12%
+                                    </p>
+                                </div>
+                                <div class="bg-blue-100 rounded-full p-3">
+                                    <i class="fas fa-shopping-bag text-blue-600 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-sm p-6 card-hover">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-500 text-sm">Ventas Hoy</p>
+                                    <p id="todaySales" class="text-3xl font-bold text-gray-800">$0</p>
+                                    <p class="text-green-600 text-sm">
+                                        <i class="fas fa-arrow-up mr-1"></i>+8%
+                                    </p>
+                                </div>
+                                <div class="bg-green-100 rounded-full p-3">
+                                    <i class="fas fa-dollar-sign text-green-600 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-sm p-6 card-hover">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-500 text-sm">Productos</p>
+                                    <p id="totalProducts" class="text-3xl font-bold text-gray-800">0</p>
+                                    <p class="text-blue-600 text-sm">
+                                        <i class="fas fa-box mr-1"></i>En stock
+                                    </p>
+                                </div>
+                                <div class="bg-purple-100 rounded-full p-3">
+                                    <i class="fas fa-box text-purple-600 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-sm p-6 card-hover">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-500 text-sm">Clientes</p>
+                                    <p id="totalCustomers" class="text-3xl font-bold text-gray-800">0</p>
+                                    <p class="text-orange-600 text-sm">
+                                        <i class="fas fa-users mr-1"></i>Activos
+                                    </p>
+                                </div>
+                                <div class="bg-orange-100 rounded-full p-3">
+                                    <i class="fas fa-users text-orange-600 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-gray-800">Pedidos Recientes</h3>
+                                <button onclick="showSection('orders')" class="text-blue-600 hover:text-blue-800 text-sm">
+                                    Ver todos
+                                </button>
+                            </div>
+                            <div id="recentOrders" class="space-y-3">
+                                <p class="text-gray-500 text-center py-4">No hay pedidos recientes</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-gray-800">Productos Populares</h3>
+                                <button onclick="showSection('analytics')" class="text-blue-600 hover:text-blue-800 text-sm">
+                                    Ver análisis
+                                </button>
+                            </div>
+                            <div id="popularProducts" class="space-y-3">
+                                <p class="text-gray-500 text-center py-4">Cargando datos...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Orders Section -->
+                <div id="ordersSection" class="section hidden">
+                    <div class="mb-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h2 class="text-2xl font-bold text-gray-800 mb-2">Gestión de Pedidos</h2>
+                                <p class="text-gray-600">Administra todos los pedidos de tu tienda</p>
+                            </div>
+                            <div class="flex space-x-3">
+                                <button onclick="refreshOrders()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors">
+                                    <i class="fas fa-sync-alt mr-2"></i>Actualizar
+                                </button>
+                                <button onclick="exportOrders()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors">
+                                    <i class="fas fa-download mr-2"></i>Exportar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Order Filters -->
+                    <div class="bg-white rounded-xl shadow-sm p-4 mb-6">
+                        <div class="flex flex-wrap items-center gap-4">
+                            <select id="orderStatusFilter" class="border border-gray-300 rounded-lg px-3 py-2">
+                                <option value="">Todos los estados</option>
+                                <option value="pending">Pendiente</option>
+                                <option value="processing">Procesando</option>
+                                <option value="shipped">Enviado</option>
+                                <option value="delivered">Entregado</option>
+                                <option value="cancelled">Cancelado</option>
+                            </select>
+                            <input type="date" id="orderDateFilter" class="border border-gray-300 rounded-lg px-3 py-2">
+                            <input type="text" id="orderSearchFilter" placeholder="Buscar por cliente o ID..." class="border border-gray-300 rounded-lg px-3 py-2 flex-1 min-w-64">
+                            <button onclick="applyOrderFilters()" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg transition-colors">
+                                <i class="fas fa-filter mr-2"></i>Filtrar
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Orders Table -->
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cliente</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Productos</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ordersTableBody" class="bg-white divide-y divide-gray-200">
+                                    <tr>
+                                        <td colspan="7" class="px-6 py-4 text-center text-gray-500">
+                                            No hay pedidos para mostrar
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Products Section -->
+                <div id="productsSection" class="section hidden">
+                    <div class="mb-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h2 class="text-2xl font-bold text-gray-800 mb-2">Gestión de Productos</h2>
+                                <p class="text-gray-600">Administra el catálogo de tu tienda</p>
+                            </div>
+                            <button onclick="showAddProductModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors">
+                                <i class="fas fa-plus mr-2"></i>Agregar Producto
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Products Grid -->
+                    <div id="productsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                        <!-- Products will be loaded here -->
+                    </div>
+                </div>
+
+                <!-- Inventory Section -->
+                <div id="inventorySection" class="section hidden">
+                    <div class="mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800 mb-2">Control de Inventario</h2>
+                        <p class="text-gray-600">Gestiona el stock de tus productos</p>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm p-6">
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Producto</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">SKU</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Stock Actual</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Stock Mínimo</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="inventoryTableBody" class="bg-white divide-y divide-gray-200">
+                                    <!-- Inventory items will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analytics Section -->
+                <div id="analyticsSection" class="section hidden">
+                    <div class="mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800 mb-2">Análisis y Reportes</h2>
+                        <p class="text-gray-600">Estadísticas detalladas de tu negocio</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <h3 class="text-lg font-semibold text-gray-800 mb-4">Ventas por Mes</h3>
+                            <div class="h-64 flex items-center justify-center bg-gray-50 rounded-lg">
+                                <p class="text-gray-500">Gráfico de ventas mensuales</p>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <h3 class="text-lg font-semibold text-gray-800 mb-4">Productos Más Vendidos</h3>
+                            <div class="h-64 flex items-center justify-center bg-gray-50 rounded-lg">
+                                <p class="text-gray-500">Gráfico de productos populares</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Customers Section -->
+                <div id="customersSection" class="section hidden">
+                    <div class="mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800 mb-2">Gestión de Clientes</h2>
+                        <p class="text-gray-600">Administra la base de datos de clientes</p>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm p-6">
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cliente</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pedidos</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total Gastado</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Último Pedido</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="customersTableBody" class="bg-white divide-y divide-gray-200">
+                                    <!-- Customers will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Section -->
+                <div id="settingsSection" class="section hidden">
+                    <div class="mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800 mb-2">Configuración</h2>
+                        <p class="text-gray-600">Ajustes generales del sistema</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <h3 class="text-lg font-semibold text-gray-800 mb-4">Configuración de Tienda</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Nombre de la Tienda</label>
+                                    <input type="text" id="storeName" value="EliteStore" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Email de Contacto</label>
+                                    <input type="email" id="storeEmail" value="contacto@elitestore.com" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Teléfono</label>
+                                    <input type="tel" id="storePhone" value="+1 (555) 123-4567" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <h3 class="text-lg font-semibold text-gray-800 mb-4">Configuración de Impresión</h3>
+                            <div class="space-y-4">
+                                <label class="flex items-center">
+                                    <input type="checkbox" id="autoPrint" class="mr-2">
+                                    <span>Imprimir facturas automáticamente</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" id="printReceipts" class="mr-2">
+                                    <span>Imprimir recibos de pedidos</span>
+                                </label>
+                                <button onclick="testPrint()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors">
+                                    <i class="fas fa-print mr-2"></i>Probar Impresora
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <h3 class="text-lg font-semibold text-gray-800 mb-4">Notificaciones</h3>
+                            <div class="space-y-4">
+                                <label class="flex items-center">
+                                    <input type="checkbox" id="emailNotifications" class="mr-2" checked>
+                                    <span>Notificaciones por email</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" id="soundAlerts" class="mr-2" checked>
+                                    <span>Alertas sonoras</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" id="desktopNotifications" class="mr-2">
+                                    <span>Notificaciones de escritorio</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <h3 class="text-lg font-semibold text-gray-800 mb-4">Seguridad</h3>
+                            <div class="space-y-4">
+                                <button onclick="changePassword()" class="w-full bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded-lg transition-colors">
+                                    <i class="fas fa-key mr-2"></i>Cambiar Contraseña
+                                </button>
+                                <button onclick="setup2FA()" class="w-full bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors">
+                                    <i class="fas fa-shield-alt mr-2"></i>Configurar 2FA
+                                </button>
+                                <button onclick="viewLoginHistory()" class="w-full bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg transition-colors">
+                                    <i class="fas fa-history mr-2"></i>Historial de Accesos
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Add Product Modal -->
+    <div id="addProductModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl max-w-2xl w-full max-h-screen overflow-y-auto">
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-2xl font-bold text-gray-800">Agregar Nuevo Producto</h3>
+                        <button onclick="closeAddProductModal()" class="text-gray-500 hover:text-gray-700">
+                            <i class="fas fa-times text-xl"></i>
+                        </button>
+                    </div>
+                    
+                    <form id="addProductForm" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Nombre del Producto</label>
+                                <input type="text" id="productName" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">SKU</label>
+                                <input type="text" id="productSKU" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Precio</label>
+                                <input type="number" id="productPrice" step="0.01" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Categoría</label>
+                                <select id="productCategory" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                                    <option value="">Seleccionar categoría</option>
+                                    <option value="electronics">Electrónicos</option>
+                                    <option value="clothing">Ropa</option>
+                                    <option value="food">Alimentación</option>
+                                    <option value="accessories">Accesorios</option>
+                                    <option value="sports">Deportes</option>
+                                    <option value="home">Hogar</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Stock Inicial</label>
+                                <input type="number" id="productStock" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Stock Mínimo</label>
+                                <input type="number" id="productMinStock" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Descripción</label>
+                            <textarea id="productDescription" rows="4" class="w-full border border-gray-300 rounded-lg px-3 py-2" required></textarea>
+                        </div>
+                        
+                        <div class="flex justify-end space-x-3 pt-4">
+                            <button type="button" onclick="closeAddProductModal()" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+                                Cancelar
+                            </button>
+                            <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                                <i class="fas fa-plus mr-2"></i>Agregar Producto
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notifications Panel -->
+    <div id="notificationsPanel" class="fixed top-16 right-4 w-80 bg-white rounded-xl shadow-lg border hidden z-40">
+        <div class="p-4 border-b">
+            <div class="flex items-center justify-between">
+                <h3 class="font-semibold text-gray-800">Notificaciones</h3>
+                <button onclick="clearAllNotifications()" class="text-sm text-blue-600 hover:text-blue-800">
+                    Limpiar todo
+                </button>
+            </div>
+        </div>
+        <div id="notificationsList" class="max-h-96 overflow-y-auto">
+            <div class="p-4 text-center text-gray-500">
+                No hay notificaciones nuevas
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2">
+        <!-- Toast notifications will appear here -->
+    </div>
+
+    <script>
+        // Global state
+        let currentUser = null;
+        let loginAttempts = 0;
+        let maxLoginAttempts = 3;
+        let storeAvailable = true;
+        let notifications = [];
+        let orders = JSON.parse(localStorage.getItem('adminOrders')) || [];
+        let products = JSON.parse(localStorage.getItem('adminProducts')) || [
+            {
+                id: 1,
+                name: "Auriculares Inalámbricos Premium",
+                sku: "AWP-001",
+                price: 199.99,
+                category: "electronics",
+                description: "Auriculares inalámbricos de alta calidad con cancelación de ruido y sonido premium.",
+                stock: 25,
+                minStock: 5,
+                status: "active"
+            },
+            {
+                id: 2,
+                name: "Camiseta de Algodón Orgánico",
+                sku: "CAO-002",
+                price: 29.99,
+                category: "clothing",
+                description: "Camiseta cómoda y sostenible de algodón orgánico. Disponible en múltiples colores.",
+                stock: 50,
+                minStock: 10,
+                status: "active"
+            },
+            {
+                id: 3,
+                name: "Reloj Inteligente Fitness",
+                sku: "RIF-003",
+                price: 299.99,
+                category: "electronics",
+                description: "Seguimiento avanzado de fitness con monitoreo cardíaco, GPS y conectividad smartphone.",
+                stock: 15,
+                minStock: 3,
+                status: "active"
+            }
+        ];
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check if already logged in
+            const savedSession = localStorage.getItem('adminSession');
+            if (savedSession) {
+                const session = JSON.parse(savedSession);
+                if (session.expires > Date.now()) {
+                    currentUser = session.user;
+                    showDashboard();
+                    return;
+                }
+            }
+            
+            // Show login screen
+            document.getElementById('loginScreen').classList.remove('hidden');
+        });
+
+        // Authentication functions
+        function togglePassword() {
+            const passwordInput = document.getElementById('password');
+            const toggleIcon = document.getElementById('passwordToggle');
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggleIcon.className = 'fas fa-eye-slash';
+            } else {
+                passwordInput.type = 'password';
+                toggleIcon.className = 'fas fa-eye';
+            }
+        }
+
+        function show2FASetup() {
+            const twoFactorSection = document.getElementById('twoFactorSection');
+            twoFactorSection.classList.toggle('hidden');
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const twoFactorCode = document.getElementById('twoFactorCode').value;
+            const remember = document.getElementById('remember').checked;
+
+            // Simple authentication (in production, this would be server-side)
+            if (username === 'admin' && password === 'admin123') {
+                // Check 2FA if enabled
+                if (!document.getElementById('twoFactorSection').classList.contains('hidden')) {
+                    if (!twoFactorCode || twoFactorCode !== '123456') {
+                        showToast('Código 2FA incorrecto', 'error');
+                        return;
+                    }
+                }
+
+                // Successful login
+                currentUser = { username: username, role: 'admin' };
+                
+                // Save session if remember me is checked
+                if (remember) {
+                    const session = {
+                        user: currentUser,
+                        expires: Date.now() + (7 * 24 * 60 * 60 * 1000) // 7 days
+                    };
+                    localStorage.setItem('adminSession', JSON.stringify(session));
+                }
+
+                loginAttempts = 0;
+                showDashboard();
+                showToast('¡Bienvenido al panel de administración!', 'success');
+            } else {
+                loginAttempts++;
+                const remainingAttempts = maxLoginAttempts - loginAttempts;
+                
+                if (remainingAttempts > 0) {
+                    document.getElementById('loginAttempts').classList.remove('hidden');
+                    document.getElementById('attemptsCount').textContent = remainingAttempts;
+                    showToast(`Credenciales incorrectas. ${remainingAttempts} intentos restantes.`, 'error');
+                } else {
+                    showToast('Demasiados intentos fallidos. Cuenta bloqueada temporalmente.', 'error');
+                    document.getElementById('loginForm').style.pointerEvents = 'none';
+                    setTimeout(() => {
+                        document.getElementById('loginForm').style.pointerEvents = 'auto';
+                        loginAttempts = 0;
+                        document.getElementById('loginAttempts').classList.add('hidden');
+                    }, 300000); // 5 minutes lockout
+                }
+            }
+        });
+
+        function showDashboard() {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('dashboard').classList.remove('hidden');
+            document.getElementById('dashboard').classList.add('fade-in');
+            
+            // Initialize dashboard data
+            loadDashboardData();
+            loadOrders();
+            loadProducts();
+            loadInventory();
+            
+            // Start real-time updates
+            startRealTimeUpdates();
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('adminSession');
+            document.getElementById('dashboard').classList.add('hidden');
+            document.getElementById('loginScreen').classList.remove('hidden');
+            showToast('Sesión cerrada correctamente', 'success');
+        }
+
+        // Navigation functions
+        function showSection(sectionName) {
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.add('hidden');
+            });
+            
+            // Remove active class from all nav buttons
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-white/20');
+            });
+            
+            // Show selected section
+            document.getElementById(sectionName + 'Section').classList.remove('hidden');
+            
+            // Add active class to clicked button
+            event.target.classList.add('bg-white/20');
+        }
+
+        // Dashboard data functions
+        function loadDashboardData() {
+            // Calculate today's stats
+            const today = new Date().toDateString();
+            const todayOrders = orders.filter(order => new Date(order.date).toDateString() === today);
+            const todaySales = todayOrders.reduce((sum, order) => sum + order.total, 0);
+            
+            document.getElementById('todayOrders').textContent = todayOrders.length;
+            document.getElementById('todaySales').textContent = `$${todaySales.toFixed(2)}`;
+            document.getElementById('totalProducts').textContent = products.length;
+            document.getElementById('totalCustomers').textContent = new Set(orders.map(o => o.customer.email)).size;
+            
+            // Load recent orders
+            loadRecentOrders();
+            loadPopularProducts();
+        }
+
+        function loadRecentOrders() {
+            const recentOrdersContainer = document.getElementById('recentOrders');
+            const recentOrders = orders.slice(-5).reverse();
+            
+            if (recentOrders.length === 0) {
+                recentOrdersContainer.innerHTML = '<p class="text-gray-500 text-center py-4">No hay pedidos recientes</p>';
+                return;
+            }
+            
+            recentOrdersContainer.innerHTML = recentOrders.map(order => `
+                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div>
+                        <p class="font-semibold text-sm">#${order.id} - ${order.customer.name}</p>
+                        <p class="text-gray-500 text-xs">${new Date(order.date).toLocaleDateString()}</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-bold text-green-600">$${order.total.toFixed(2)}</p>
+                        <span class="text-xs px-2 py-1 rounded-full ${getStatusColor(order.status)}">${getStatusText(order.status)}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadPopularProducts() {
+            const popularProductsContainer = document.getElementById('popularProducts');
+            
+            // Calculate product popularity based on orders
+            const productSales = {};
+            orders.forEach(order => {
+                order.items.forEach(item => {
+                    productSales[item.name] = (productSales[item.name] || 0) + item.quantity;
+                });
+            });
+            
+            const sortedProducts = Object.entries(productSales)
+                .sort(([,a], [,b]) => b - a)
+                .slice(0, 5);
+            
+            if (sortedProducts.length === 0) {
+                popularProductsContainer.innerHTML = '<p class="text-gray-500 text-center py-4">No hay datos suficientes</p>';
+                return;
+            }
+            
+            popularProductsContainer.innerHTML = sortedProducts.map(([name, sales]) => `
+                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div>
+                        <p class="font-semibold text-sm">${name}</p>
+                        <p class="text-gray-500 text-xs">${sales} vendidos</p>
+                    </div>
+                    <div class="bg-blue-100 text-blue-600 px-2 py-1 rounded-full text-xs font-semibold">
+                        #${sortedProducts.indexOf([name, sales]) + 1}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Orders management
+        function loadOrders() {
+            const tbody = document.getElementById('ordersTableBody');
+            
+            if (orders.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="px-6 py-4 text-center text-gray-500">
+                            No hay pedidos para mostrar
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = orders.map(order => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">#${order.id}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm font-medium text-gray-900">${order.customer.name}</div>
+                        <div class="text-sm text-gray-500">${order.customer.email}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${order.items.length} productos</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-green-600">$${order.total.toFixed(2)}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <select onchange="updateOrderStatus(${order.id}, this.value)" class="text-sm border rounded px-2 py-1 ${getStatusColor(order.status)}">
+                            <option value="pending" ${order.status === 'pending' ? 'selected' : ''}>Pendiente</option>
+                            <option value="processing" ${order.status === 'processing' ? 'selected' : ''}>Procesando</option>
+                            <option value="shipped" ${order.status === 'shipped' ? 'selected' : ''}>Enviado</option>
+                            <option value="delivered" ${order.status === 'delivered' ? 'selected' : ''}>Entregado</option>
+                            <option value="cancelled" ${order.status === 'cancelled' ? 'selected' : ''}>Cancelado</option>
+                        </select>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${new Date(order.date).toLocaleDateString()}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <button onclick="viewOrderDetails(${order.id})" class="text-blue-600 hover:text-blue-900 mr-2">Ver</button>
+                        <button onclick="printInvoice(${order.id})" class="text-green-600 hover:text-green-900 mr-2">Imprimir</button>
+                        <button onclick="deleteOrder(${order.id})" class="text-red-600 hover:text-red-900">Eliminar</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function updateOrderStatus(orderId, newStatus) {
+            const order = orders.find(o => o.id === orderId);
+            if (order) {
+                order.status = newStatus;
+                localStorage.setItem('adminOrders', JSON.stringify(orders));
+                loadOrders();
+                loadDashboardData();
+                showToast(`Estado del pedido #${orderId} actualizado a ${getStatusText(newStatus)}`, 'success');
+                
+                // Auto-print if enabled and status is shipped
+                if (newStatus === 'shipped' && document.getElementById('autoPrint')?.checked) {
+                    printInvoice(orderId);
+                }
+            }
+        }
+
+        function printInvoice(orderId) {
+            const order = orders.find(o => o.id === orderId);
+            if (!order) return;
+            
+            const printContent = `
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+                    <div style="text-align: center; margin-bottom: 30px;">
+                        <h1 style="color: #333; margin-bottom: 10px;">EliteStore</h1>
+                        <h2 style="color: #666; margin: 0;">Factura #${order.id}</h2>
+                    </div>
+                    
+                    <div style="margin-bottom: 30px;">
+                        <h3 style="color: #333; border-bottom: 2px solid #eee; padding-bottom: 10px;">Información del Cliente</h3>
+                        <p><strong>Nombre:</strong> ${order.customer.name}</p>
+                        <p><strong>Email:</strong> ${order.customer.email}</p>
+                        <p><strong>Dirección:</strong> ${order.customer.address}</p>
+                        <p><strong>Fecha:</strong> ${new Date(order.date).toLocaleDateString()}</p>
+                        <p><strong>Estado:</strong> ${getStatusText(order.status)}</p>
+                    </div>
+                    
+                    <div style="margin-bottom: 30px;">
+                        <h3 style="color: #333; border-bottom: 2px solid #eee; padding-bottom: 10px;">Productos</h3>
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <thead>
+                                <tr style="background-color: #f8f9fa;">
+                                    <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Producto</th>
+                                    <th style="border: 1px solid #ddd; padding: 12px; text-align: center;">Cantidad</th>
+                                    <th style="border: 1px solid #ddd; padding: 12px; text-align: right;">Precio</th>
+                                    <th style="border: 1px solid #ddd; padding: 12px; text-align: right;">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${order.items.map(item => `
+                                    <tr>
+                                        <td style="border: 1px solid #ddd; padding: 12px;">${item.name}</td>
+                                        <td style="border: 1px solid #ddd; padding: 12px; text-align: center;">${item.quantity}</td>
+                                        <td style="border: 1px solid #ddd; padding: 12px; text-align: right;">$${item.price.toFixed(2)}</td>
+                                        <td style="border: 1px solid #ddd; padding: 12px; text-align: right;">$${(item.price * item.quantity).toFixed(2)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                            <tfoot>
+                                <tr style="background-color: #f8f9fa; font-weight: bold;">
+                                    <td colspan="3" style="border: 1px solid #ddd; padding: 12px; text-align: right;">Total:</td>
+                                    <td style="border: 1px solid #ddd; padding: 12px; text-align: right;">$${order.total.toFixed(2)}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    
+                    <div style="text-align: center; margin-top: 40px; color: #666; font-size: 12px;">
+                        <p>Gracias por su compra en EliteStore</p>
+                        <p>Para consultas: contacto@elitestore.com | +1 (555) 123-4567</p>
+                    </div>
+                </div>
+            `;
+            
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Factura #${order.id}</title>
+                    <style>
+                        @media print {
+                            body { margin: 0; }
+                            .no-print { display: none; }
+                        }
+                    </style>
+                </head>
+                <body>
+                    ${printContent}
+                    <div class="no-print" style="text-align: center; margin-top: 20px;">
+                        <button onclick="window.print()" style="background: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer;">Imprimir</button>
+                        <button onclick="window.close()" style="background: #6c757d; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; margin-left: 10px;">Cerrar</button>
+                    </div>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+            
+            showToast(`Factura #${orderId} enviada a impresión`, 'success');
+        }
+
+        // Products management
+        function loadProducts() {
+            const grid = document.getElementById('productsGrid');
+            
+            grid.innerHTML = products.map(product => `
+                <div class="bg-white rounded-xl shadow-sm p-6 card-hover">
+                    <div class="h-32 bg-gradient-to-br from-blue-400 to-purple-600 rounded-lg mb-4 flex items-center justify-center">
+                        <i class="fas fa-image text-white text-3xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-gray-800 mb-2">${product.name}</h3>
+                    <p class="text-gray-600 text-sm mb-3">${product.description.substring(0, 80)}...</p>
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-2xl font-bold text-blue-600">$${product.price}</span>
+                        <span class="text-sm text-gray-500">Stock: ${product.stock}</span>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="editProduct(${product.id})" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 px-3 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-edit mr-1"></i>Editar
+                        </button>
+                        <button onclick="deleteProduct(${product.id})" class="bg-red-600 hover:bg-red-700 text-white py-2 px-3 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function showAddProductModal() {
+            document.getElementById('addProductModal').classList.remove('hidden');
+        }
+
+        function closeAddProductModal() {
+            document.getElementById('addProductModal').classList.add('hidden');
+            document.getElementById('addProductForm').reset();
+        }
+
+        document.getElementById('addProductForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const newProduct = {
+                id: Math.max(...products.map(p => p.id), 0) + 1,
+                name: document.getElementById('productName').value,
+                sku: document.getElementById('productSKU').value,
+                price: parseFloat(document.getElementById('productPrice').value),
+                category: document.getElementById('productCategory').value,
+                description: document.getElementById('productDescription').value,
+                stock: parseInt(document.getElementById('productStock').value),
+                minStock: parseInt(document.getElementById('productMinStock').value),
+                status: 'active'
+            };
+            
+            products.push(newProduct);
+            localStorage.setItem('adminProducts', JSON.stringify(products));
+            
+            loadProducts();
+            loadInventory();
+            loadDashboardData();
+            closeAddProductModal();
+            
+            showToast('Producto agregado exitosamente', 'success');
+            
+            // Sync with main store
+            syncWithMainStore();
+        });
+
+        function deleteProduct(productId) {
+            if (confirm('¿Estás seguro de que quieres eliminar este producto?')) {
+                products = products.filter(p => p.id !== productId);
+                localStorage.setItem('adminProducts', JSON.stringify(products));
+                
+                loadProducts();
+                loadInventory();
+                loadDashboardData();
+                
+                showToast('Producto eliminado exitosamente', 'success');
+                syncWithMainStore();
+            }
+        }
+
+        // Inventory management
+        function loadInventory() {
+            const tbody = document.getElementById('inventoryTableBody');
+            
+            tbody.innerHTML = products.map(product => {
+                const stockStatus = product.stock <= product.minStock ? 'low' : 'normal';
+                const statusColor = stockStatus === 'low' ? 'text-red-600' : 'text-green-600';
+                const statusText = stockStatus === 'low' ? 'Stock Bajo' : 'Normal';
+                
+                return `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm font-medium text-gray-900">${product.name}</div>
+                            <div class="text-sm text-gray-500">${product.category}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${product.sku}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${product.stock}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${product.minStock}</td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="text-sm font-semibold ${statusColor}">${statusText}</span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            <button onclick="adjustStock(${product.id})" class="text-blue-600 hover:text-blue-900 mr-2">Ajustar</button>
+                            <button onclick="viewStockHistory(${product.id})" class="text-green-600 hover:text-green-900">Historial</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Store status management
+        function toggleStoreStatus() {
+            storeAvailable = !storeAvailable;
+            const btn = document.getElementById('storeStatusBtn');
+            
+            if (storeAvailable) {
+                btn.innerHTML = '<i class="fas fa-circle pulse-dot mr-1"></i>Disponible';
+                btn.className = 'bg-green-500 hover:bg-green-600 px-3 py-1 rounded-full text-sm transition-colors';
+                showToast('Tienda marcada como disponible', 'success');
+            } else {
+                btn.innerHTML = '<i class="fas fa-circle mr-1"></i>No Disponible';
+                btn.className = 'bg-red-500 hover:bg-red-600 px-3 py-1 rounded-full text-sm transition-colors';
+                showToast('Tienda marcada como no disponible', 'warning');
+            }
+            
+            // Sync status with main store
+            localStorage.setItem('storeAvailable', storeAvailable);
+        }
+
+        // Utility functions
+        function getStatusColor(status) {
+            const colors = {
+                pending: 'bg-yellow-100 text-yellow-800',
+                processing: 'bg-blue-100 text-blue-800',
+                shipped: 'bg-purple-100 text-purple-800',
+                delivered: 'bg-green-100 text-green-800',
+                cancelled: 'bg-red-100 text-red-800'
+            };
+            return colors[status] || 'bg-gray-100 text-gray-800';
+        }
+
+        function getStatusText(status) {
+            const texts = {
+                pending: 'Pendiente',
+                processing: 'Procesando',
+                shipped: 'Enviado',
+                delivered: 'Entregado',
+                cancelled: 'Cancelado'
+            };
+            return texts[status] || status;
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `notification bg-${type === 'success' ? 'green' : type === 'error' ? 'red' : type === 'warning' ? 'yellow' : 'blue'}-500 text-white px-6 py-3 rounded-lg shadow-lg flex items-center space-x-2`;
+            
+            const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : type === 'warning' ? 'exclamation-triangle' : 'info-circle';
+            
+            toast.innerHTML = `
+                <i class="fas fa-${icon}"></i>
+                <span>${message}</span>
+            `;
+            
+            document.getElementById('toastContainer').appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 4000);
+        }
+
+        function syncWithMainStore() {
+            // Sync products with main store
+            localStorage.setItem('products', JSON.stringify(products));
+            
+            // Sync orders with main store
+            localStorage.setItem('orders', JSON.stringify(orders));
+            
+            console.log('Data synced with main store');
+        }
+
+        function startRealTimeUpdates() {
+            // Check for new orders every 30 seconds
+            setInterval(() => {
+                const mainStoreOrders = JSON.parse(localStorage.getItem('orders') || '[]');
+                if (mainStoreOrders.length > orders.length) {
+                    const newOrders = mainStoreOrders.slice(orders.length);
+                    orders = mainStoreOrders;
+                    localStorage.setItem('adminOrders', JSON.stringify(orders));
+                    
+                    newOrders.forEach(order => {
+                        showToast(`Nuevo pedido recibido: #${order.id}`, 'success');
+                        playNotificationSound();
+                    });
+                    
+                    loadOrders();
+                    loadDashboardData();
+                    updateOrdersBadge();
+                }
+            }, 30000);
+        }
+
+        function playNotificationSound() {
+            if (document.getElementById('soundAlerts')?.checked) {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = 800;
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.5);
+            }
+        }
+
+        function updateOrdersBadge() {
+            const pendingOrders = orders.filter(o => o.status === 'pending').length;
+            const badge = document.getElementById('ordersBadge');
+            
+            if (pendingOrders > 0) {
+                badge.textContent = pendingOrders;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function testPrint() {
+            const testContent = `
+                <div style="font-family: Arial, sans-serif; padding: 20px; text-align: center;">
+                    <h2>Prueba de Impresión</h2>
+                    <p>Fecha: ${new Date().toLocaleDateString()}</p>
+                    <p>Hora: ${new Date().toLocaleTimeString()}</p>
+                    <hr>
+                    <p>Esta es una prueba de impresión desde el Panel de Administración de EliteStore.</p>
+                    <p>¡La conexión con la impresora es exitosa!</p>
+                </div>
+            `;
+            
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(testContent);
+            printWindow.document.close();
+            printWindow.print();
+            printWindow.close();
+            
+            showToast('Prueba de impresión enviada', 'success');
+        }
+
+        // Menu toggles
+        function toggleUserMenu() {
+            document.getElementById('userMenu').classList.toggle('hidden');
+        }
+
+        function toggleNotifications() {
+            document.getElementById('notificationsPanel').classList.toggle('hidden');
+        }
+
+        // Close dropdowns when clicking outside
+        document.addEventListener('click', function(event) {
+            if (!event.target.closest('#userMenu') && !event.target.closest('[onclick="toggleUserMenu()"]')) {
+                document.getElementById('userMenu').classList.add('hidden');
+            }
+            
+            if (!event.target.closest('#notificationsPanel') && !event.target.closest('[onclick="toggleNotifications()"]')) {
+                document.getElementById('notificationsPanel').classList.add('hidden');
+            }
+        });
+
+        // Initialize orders badge
+        updateOrdersBadge();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'96984115c50495c5',t:'MTc1NDI0OTY4NS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
